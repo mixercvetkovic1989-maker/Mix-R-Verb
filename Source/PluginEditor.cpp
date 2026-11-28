@@ -467,10 +467,10 @@ void MixRVerbAudioProcessorEditor::paint (juce::Graphics& g)
     }
 
     // Šrafovi kućišta
-    drawScrew (24.0f, 24.0f);
-    drawScrew (896.0f, 24.0f);
-    drawScrew (24.0f, 596.0f);
-    drawScrew (896.0f, 596.0f);
+    drawScrew (g, 24.0f, 24.0f);
+drawScrew (g, 896.0f, 24.0f);
+drawScrew (g, 24.0f, 596.0f);
+drawScrew (g, 896.0f, 596.0f);
 
     // Naziv uređaja
     g.setColour (chrome);
