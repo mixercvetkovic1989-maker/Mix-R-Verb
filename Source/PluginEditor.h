@@ -13,6 +13,7 @@ private:
     void timerCallback() override;
     MixRVerbAudioProcessor& audioProcessor;
     juce::TextButton loadButton { "LOAD IR  +" };
+    juce::TextButton powerButton { "POWER" };
     juce::TextButton clearButton { "CLEAR" };
     juce::Label irLabel, irInfo;
     juce::Slider mix, decay, predelay, damping, output;
