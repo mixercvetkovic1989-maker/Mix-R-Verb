@@ -1,0 +1,46 @@
+
+name: Build Mix-R Verb VST3
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Install CMake
+        uses: lukka/get-cmake@latest
+
+      - name: Download JUCE
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/juce-framework/JUCE.git JUCE
+
+      - name: Build and install JUCE
+        shell: pwsh
+        run: |
+          cmake -S JUCE -B JUCE/build -DCMAKE_INSTALL_PREFIX="$env:GITHUB_WORKSPACE/JUCE/install"
+          cmake --build JUCE/build --config Release --target install --parallel 2
+
+      - name: Configure Mix-R Verb
+        shell: pwsh
+        run: |
+          cmake -S . -B build -DCMAKE_PREFIX_PATH="$env:GITHUB_WORKSPACE/JUCE/install"
+
+      - name: Compile VST3
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 2
+
+      - name: Upload VST3 plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mix-R-Verb-VST3
+          path: build/**/VST3/
+          if-no-files-found: error
