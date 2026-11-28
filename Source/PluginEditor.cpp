@@ -132,11 +132,9 @@ MixRVerbAudioProcessorEditor::MixRVerbAudioProcessorEditor (
     {
         slider->setSliderStyle (
             juce::Slider::RotaryHorizontalVerticalDrag);
-
         slider->setTextBoxStyle (
-            juce::Slider::TextBoxBelow,
-            false, 75, 20);
-
+            juce::Slider::NoTextBox,
+            false, 0, 0);
         slider->setLookAndFeel (&customLookAndFeel);
 
         slider->setColour (
