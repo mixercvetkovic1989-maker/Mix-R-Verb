@@ -186,3 +186,7 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new MixRVerbAudioProcessor();
 }
+juce::AudioProcessorEditor* MixRVerbAudioProcessor::createEditor()
+{
+    return new MixRVerbAudioProcessorEditor (*this);
+}
