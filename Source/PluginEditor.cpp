@@ -1,15 +1,17 @@
 
 #include "PluginEditor.h"
-#include "PluginProcessor.h"
 #include <cmath>
 
 namespace
 {
-    const juce::Colour bg     (0xff071321);
-    const juce::Colour cyan   (0xff20dfff);
-    const juce::Colour blue   (0xff258bff);
-    const juce::Colour amber  (0xffffb52e);
-    const juce::Colour silver (0xffc5d1dc);
+    const juce::Colour background  (0xff071321);
+    const juce::Colour panel       (0xff10243a);
+    const juce::Colour panelLight  (0xff19334d);
+    const juce::Colour cyan        (0xff20dfff);
+    const juce::Colour blue        (0xff258bff);
+    const juce::Colour chrome      (0xffc5d4df);
+    const juce::Colour amber       (0xffffa52b);
+    const juce::Colour darkText    (0xff071321);
 }
 
 // ============================================================
@@ -24,123 +26,89 @@ void MixRVerbLookAndFeel::drawRotarySlider (
     float rotaryEndAngle,
     juce::Slider& slider)
 {
-    juce::ignoreUnused (slider);
+    const float diameter = juce::jmin (
+        (float) width, (float) height) * 0.72f;
 
-    const float size = juce::jmin (
-        (float) width - 12.0f,
-        (float) height - 30.0f);
+    const float radius = diameter * 0.5f;
+    const float centreX = (float) x + (float) width * 0.5f;
+    const float centreY = (float) y + (float) height * 0.5f;
 
-    const float cx = (float) x + (float) width * 0.5f;
-    const float cy = (float) y + size * 0.5f + 3.0f;
-    const float radius = size * 0.5f;
+    const float angle = rotaryStartAngle
+                      + sliderPos * (rotaryEndAngle - rotaryStartAngle);
 
-    const float angle =
-        rotaryStartAngle
-        + sliderPos * (rotaryEndAngle - rotaryStartAngle);
+    const float pointerLength = radius * 0.72f;
 
-    // Senka ispod potenciometra
-    g.setColour (juce::Colours::black.withAlpha (0.55f));
-    g.fillEllipse (
-        cx - radius + 2.0f,
-        cy - radius + 5.0f,
-        radius * 2.0f,
-        radius * 2.0f);
+    juce::Rectangle<float> knob (
+        centreX - radius,
+        centreY - radius,
+        diameter,
+        diameter);
 
-    // Spoljni hromirani prsten
-    g.setGradientFill (juce::ColourGradient (
-        juce::Colour (0xfff1f6fa),
-        cx - radius, cy - radius,
-        juce::Colour (0xff526477),
-        cx + radius, cy + radius,
-        false));
+    g.setColour (juce::Colours::black.withAlpha (0.65f));
+    g.fillEllipse (knob.translated (2.0f, 4.0f));
 
-    g.fillEllipse (
-        cx - radius,
-        cy - radius,
-        radius * 2.0f,
-        radius * 2.0f);
+    juce::ColourGradient metal (
+        juce::Colour (0xfff1f5f7),
+        centreX, centreY - radius,
+        juce::Colour (0xff384b5b),
+        centreX, centreY + radius,
+        false);
 
-    // Unutrašnji metalni prsten
-    const float innerRadius = radius * 0.87f;
+    g.setGradientFill (metal);
+    g.fillEllipse (knob);
 
-    g.setGradientFill (juce::ColourGradient (
-        juce::Colour (0xffdce5ec),
-        cx - innerRadius, cy - innerRadius,
-        juce::Colour (0xff66798a),
-        cx + innerRadius, cy + innerRadius,
-        false));
+    g.setColour (chrome);
+    g.drawEllipse (knob, 2.0f);
 
-    g.fillEllipse (
-        cx - innerRadius,
-        cy - innerRadius,
-        innerRadius * 2.0f,
-        innerRadius * 2.0f);
+    juce::Rectangle<float> inner (
+        centreX - radius * 0.78f,
+        centreY - radius * 0.78f,
+        diameter * 0.78f,
+        diameter * 0.78f);
 
-    // Tamno kućište
-    const float knobRadius = radius * 0.74f;
+    juce::ColourGradient innerMetal (
+        juce::Colour (0xff60798c),
+        centreX, centreY - radius,
+        juce::Colour (0xff101c29),
+        centreX, centreY + radius,
+        false);
 
-    g.setGradientFill (juce::ColourGradient (
-        juce::Colour (0xff536a7d),
-        cx - knobRadius, cy - knobRadius,
-        juce::Colour (0xff101e2c),
-        cx + knobRadius, cy + knobRadius,
-        false));
+    g.setGradientFill (innerMetal);
+    g.fillEllipse (inner);
 
-    g.fillEllipse (
-        cx - knobRadius,
-        cy - knobRadius,
-        knobRadius * 2.0f,
-        knobRadius * 2.0f);
+    g.setColour (juce::Colour (0xffdce8ef).withAlpha (0.7f));
+    g.drawEllipse (inner, 1.2f);
 
-    // Metalni luk oko potenciometra
-    juce::Path arc;
-    arc.addCentredArc (
-        cx, cy,
-        radius * 0.91f, radius * 0.91f,
-        0.0f,
-        rotaryStartAngle,
-        rotaryEndAngle,
-        true);
-
-    g.setColour (juce::Colour (0xff354c60));
-    g.strokePath (
-        arc,
-        juce::PathStrokeType (2.5f));
-
-    // Svetleći pokazivač
-    const float pointerLength = knobRadius * 0.72f;
-
-    const float pointerX =
-        cx + std::sin (angle) * pointerLength;
-
-    const float pointerY =
-        cy - std::cos (angle) * pointerLength;
-
-    g.setColour (cyan.withAlpha (0.25f));
-    g.drawLine (
-        cx, cy,
-        pointerX, pointerY,
-        5.0f);
-
-    g.setColour (cyan);
-    g.drawLine (
-        cx, cy,
-        pointerX, pointerY,
+    // Oznaka položaja potenciometra
+    juce::Path pointer;
+    pointer.addRoundedRectangle (
+        -2.2f, -radius * 0.78f,
+        4.4f, radius * 0.28f,
         2.0f);
 
-    // Centralni metalni poklopac
-    g.setGradientFill (juce::ColourGradient (
-        juce::Colour (0xfff2f7fa),
-        cx - 5.0f, cy - 5.0f,
-        juce::Colour (0xff687d90),
-        cx + 5.0f, cy + 5.0f,
-        false));
+    g.setColour (cyan);
+    g.fillPath (
+        pointer,
+        juce::AffineTransform::rotation (angle)
+            .translated (centreX, centreY));
 
+    // Centralni metalni deo
+    g.setColour (juce::Colour (0xffd5e0e7));
     g.fillEllipse (
-        cx - 5.0f,
-        cy - 5.0f,
-        10.0f,
-        10.0f);
+        centreX - radius * 0.16f,
+        centreY - radius * 0.16f,
+        radius * 0.32f,
+        radius * 0.32f);
+
+    g.setColour (juce::Colour (0xff34495a));
+    g.drawEllipse (
+        centreX - radius * 0.16f,
+        centreY - radius * 0.16f,
+        radius * 0.32f,
+        radius * 0.32f,
+        1.0f);
+
+    juce::ignoreUnused (slider);
 }
 
 // ============================================================
@@ -152,155 +120,121 @@ MixRVerbAudioProcessorEditor::MixRVerbAudioProcessorEditor (
     : AudioProcessorEditor (&p),
       audioProcessor (p)
 {
-    setSize (820, 570);
+    setSize (920, 620);
 
-    setResizable (false, false);
-
-    // Nasumične čestice displeja
-    juce::Random random (0x4d495852);
-
-    for (int i = 0; i < 260; ++i)
+    // Potenciometri
+    juce::Slider* sliders[] =
     {
-        particles.push_back ({
-            random.nextFloat()
-                * juce::MathConstants<float>::twoPi,
-            0.08f + random.nextFloat() * 0.90f,
-            0.15f + random.nextFloat() * 0.75f,
-            0.7f + random.nextFloat() * 2.2f,
-            random.nextFloat()
-                * juce::MathConstants<float>::twoPi
-        });
-    }
+        &mix, &decay, &predelay, &damping, &output
+    };
 
-    // Podešavanje potenciometara
-    auto setupSlider = [this] (juce::Slider& s,
-                               const juce::String& name,
-                               const juce::String& suffix)
+    for (auto* slider : sliders)
     {
-        addAndMakeVisible (s);
-
-        s.setLookAndFeel (&customLookAndFeel);
-
-        s.setSliderStyle (
+        slider->setSliderStyle (
             juce::Slider::RotaryHorizontalVerticalDrag);
 
-        s.setTextBoxStyle (
+        slider->setTextBoxStyle (
             juce::Slider::TextBoxBelow,
-            false,
-            72,
-            18);
+            false, 75, 20);
 
-        s.setColour (
-            juce::Slider::textBoxTextColourId,
-            juce::Colour (0xffe0f5ff));
+        slider->setLookAndFeel (&customLookAndFeel);
 
-        s.setColour (
+        slider->setColour (
+            juce::Slider::textBoxTextColourId, cyan);
+
+        slider->setColour (
             juce::Slider::textBoxBackgroundColourId,
-            juce::Colour (0xff10243a));
+            background);
 
-        s.setColour (
+        slider->setColour (
             juce::Slider::textBoxOutlineColourId,
-            juce::Colour (0xff526779));
+            chrome);
+        
+        addAndMakeVisible (slider);
+    }
 
-        s.setName (name);
-        s.setTextValueSuffix (suffix);
+    // Povezivanje potenciometara sa audio parametrima
+    mixAttachment = std::make_unique<Attachment> (
+        audioProcessor.parameters, "mix", mix);
+
+    decayAttachment = std::make_unique<Attachment> (
+        audioProcessor.parameters, "decay", decay);
+
+    predelayAttachment = std::make_unique<Attachment> (
+        audioProcessor.parameters, "predelay", predelay);
+
+    dampingAttachment = std::make_unique<Attachment> (
+        audioProcessor.parameters, "damping", damping);
+
+    outputAttachment = std::make_unique<Attachment> (
+        audioProcessor.parameters, "output", output);
+
+    // Nazivi potenciometara
+    juce::Label* labels[] =
+    {
+        &mixLabel, &decayLabel, &predelayLabel,
+        &dampingLabel, &outputLabel
     };
 
-    setupSlider (mix, "MIX", " %");
-    setupSlider (decay, "DECAY", " s");
-    setupSlider (predelay, "PRE-DELAY", " ms");
-    setupSlider (damping, "DAMPING", " %");
-    setupSlider (output, "OUTPUT", " dB");
-
-    // Povezivanje sa parametrima audio procesora
-    mixAttachment =
-        std::make_unique<Attachment> (
-            audioProcessor.parameters, "mix", mix);
-
-    decayAttachment =
-        std::make_unique<Attachment> (
-            audioProcessor.parameters, "decay", decay);
-
-    predelayAttachment =
-        std::make_unique<Attachment> (
-            audioProcessor.parameters, "predelay", predelay);
-
-    dampingAttachment =
-        std::make_unique<Attachment> (
-            audioProcessor.parameters, "damping", damping);
-
-    outputAttachment =
-        std::make_unique<Attachment> (
-            audioProcessor.parameters, "output", output);
-
-    // Nazivi funkcija ispod potenciometara
-    auto setupLabel = [this] (juce::Label& label,
-                              const juce::String& name)
+    const juce::String names[] =
     {
-        addAndMakeVisible (label);
+        "MIX", "DECAY", "PRE-DELAY",
+        "DAMPING", "OUTPUT"
+    };
 
-        label.setText (
-            name,
-            juce::dontSendNotification);
+    for (int i = 0; i < 5; ++i)
+    {
+        labels[i]->setText (
+            names[i], juce::dontSendNotification);
 
-        label.setJustificationType (
+        labels[i]->setJustificationType (
             juce::Justification::centred);
 
-        label.setFont (
-            juce::Font (11.0f, juce::Font::bold));
+        labels[i]->setColour (
+            juce::Label::textColourId, cyan);
 
-        label.setColour (
-            juce::Label::textColourId,
-            cyan);
-    };
+        labels[i]->setFont (
+            juce::Font (14.0f, juce::Font::bold));
 
-    setupLabel (mixLabel, "MIX");
-    setupLabel (decayLabel, "DECAY");
-    setupLabel (predelayLabel, "PRE-DELAY");
-    setupLabel (dampingLabel, "DAMPING");
-    setupLabel (outputLabel, "OUTPUT");
+        addAndMakeVisible (labels[i]);
+    }
 
     // LOAD IR dugme
-    addAndMakeVisible (loadButton);
-
     loadButton.setColour (
         juce::TextButton::buttonColourId,
-        juce::Colour (0xff172b3d));
+        juce::Colour (0xff293c4d));
 
     loadButton.setColour (
-        juce::TextButton::textColourOffId,
-        silver);
+        juce::TextButton::textColourOffId, chrome);
 
-    loadButton.setButtonText ("LOAD IR  +");
+    loadButton.setColour (
+        juce::TextButton::buttonOnColourId, amber);
+
+    loadButton.setColour (
+        juce::TextButton::textColourOnId, darkText);
+
+    loadButton.setClickingTogglesState (false);
 
     loadButton.onClick = [this]
     {
         fileChooser.launchAsync (
             juce::FileBrowserComponent::openMode
-            | juce::FileBrowserComponent::canSelectFiles,
+                | juce::FileBrowserComponent::canSelectFiles,
             [this] (const juce::FileChooser& chooser)
             {
                 const auto file = chooser.getResult();
 
                 if (file.existsAsFile()
-                    && audioProcessor.loadImpulseResponse (file))
+                    && file.hasFileExtension ("wav"))
                 {
-                    irLabel.setText (
-                        audioProcessor.getLoadedIRName(),
-                        juce::dontSendNotification);
-
-                    irInfo.setText (
-                        "WAV impulse response loaded",
-                        juce::dontSendNotification);
+                    audioProcessor.loadImpulseResponse (file);
                 }
-
-                repaint();
             });
     };
 
-    // POWER prekidac - ispod displeja, levo
-    addAndMakeVisible (powerButton);
+    addAndMakeVisible (loadButton);
 
+    // POWER prekidač
     powerButton.setClickingTogglesState (true);
 
     powerButton.setToggleState (
@@ -309,54 +243,57 @@ MixRVerbAudioProcessorEditor::MixRVerbAudioProcessorEditor (
 
     powerButton.setColour (
         juce::TextButton::buttonColourId,
-        juce::Colour (0xff172b3d));
+        juce::Colour (0xff263b4d));
 
     powerButton.setColour (
         juce::TextButton::buttonOnColourId,
-        juce::Colour (0xff59401b));
+        amber);
 
     powerButton.setColour (
         juce::TextButton::textColourOffId,
-        silver);
+        chrome);
 
     powerButton.setColour (
         juce::TextButton::textColourOnId,
-        amber);
+        darkText);
 
     powerButton.onClick = [this]
     {
         audioProcessor.setPowerEnabled (
             powerButton.getToggleState());
-
-        repaint();
     };
 
+    addAndMakeVisible (powerButton);
+
     // Informacije o IR fajlu
-    addAndMakeVisible (irLabel);
-
     irLabel.setText (
-        "",
+        "IMPULSE RESPONSE",
         juce::dontSendNotification);
-
-    irLabel.setJustificationType (
-        juce::Justification::centredLeft);
 
     irLabel.setColour (
-        juce::Label::textColourId,
-        juce::Colour (0xffe5f7ff));
+        juce::Label::textColourId, cyan);
 
-    addAndMakeVisible (irInfo);
+    irLabel.setFont (
+        juce::Font (12.0f, juce::Font::bold));
 
     irInfo.setText (
-        "Choose a WAV impulse response",
+        "No impulse response loaded",
         juce::dontSendNotification);
 
-    irInfo.setJustificationType (
-        juce::Justification::centredLeft);
-
     irInfo.setColour (
-        juce::Label::textColourId,
-        juce::Colour (0xff75a9c4));
+        juce::Label::textColourId, chrome);
+
+    irInfo.setFont (
+        juce::Font (11.0f));
+
+    irInfo.setJustificationType (
+        juce::Justification::centredRight);
+
+    addAndMakeVisible (irLabel);
+    addAndMakeVisible (irInfo);
+
+    // Čestice za animaciju
+    particles.reserve (500);
 
     startTimerHz (30);
 }
@@ -377,7 +314,7 @@ MixRVerbAudioProcessorEditor::~MixRVerbAudioProcessorEditor()
 }
 
 // ============================================================
-// TAJMER
+// ANIMACIJA ČESTICA I PRAĆENJE AUDIO SIGNALA
 // ============================================================
 
 void MixRVerbAudioProcessorEditor::timerCallback()
@@ -385,27 +322,87 @@ void MixRVerbAudioProcessorEditor::timerCallback()
     leftLevel = audioProcessor.getInputLevel (0);
     rightLevel = audioProcessor.getInputLevel (1);
 
-    const float target = juce::jlimit (
-        0.0f,
-        1.0f,
-        (leftLevel + rightLevel) * 1.7f);
+    const float signal = juce::jmax (leftLevel, rightLevel);
 
-    pulse += (target - pulse) * 0.28f;
+    pulse += (signal - pulse) * 0.22f;
 
-    // LOAD IR svetli kada je WAV učitan
-    const bool loaded =
-        audioProcessor.getLoadedIRName()
-        != "No impulse response loaded";
+    const float threshold = 0.0015f;
+
+    // Čestice se stvaraju samo kada postoji signal
+    if (signal > threshold)
+    {
+        const int numberOfParticles =
+            juce::jlimit (
+                1, 12,
+                (int) (signal * 450.0f));
+
+        for (int i = 0; i < numberOfParticles; ++i)
+        {
+            Particle particle;
+
+            particle.angle =
+                juce::Random::getSystemRandom().nextFloat()
+                * juce::MathConstants<float>::twoPi;
+
+            particle.radius = 0.0f;
+
+            particle.speed =
+                0.012f
+                + juce::Random::getSystemRandom().nextFloat()
+                * 0.025f;
+
+            particle.size =
+                1.0f
+                + juce::Random::getSystemRandom().nextFloat()
+                * 2.0f;
+
+            particle.phase =
+                juce::Random::getSystemRandom().nextFloat();
+
+            particles.push_back (particle);
+        }
+    }
+
+    // Kretanje i nestajanje čestica
+    for (auto& particle : particles)
+    {
+        particle.radius += particle.speed;
+
+        particle.phase += 0.04f;
+    }
+
+    particles.erase (
+        std::remove_if (
+            particles.begin(),
+            particles.end(),
+            [] (const Particle& particle)
+            {
+                return particle.radius > 1.0f;
+            }),
+        particles.end());
+
+    // Ažuriranje naziva IR fajla
+    const juce::String irName =
+        audioProcessor.getLoadedIRName();
+
+    irInfo.setText (
+        irName,
+        juce::dontSendNotification);
+
+    const bool irLoaded =
+        irName != "No impulse response loaded";
+
+    loadButton.setToggleState (
+        irLoaded,
+        juce::dontSendNotification);
 
     loadButton.setColour (
         juce::TextButton::buttonColourId,
-        loaded
-            ? juce::Colour (0xff704511)
-            : juce::Colour (0xff172b3d));
+        irLoaded ? amber : juce::Colour (0xff293c4d));
 
-    loadButton.setColour (
-        juce::TextButton::textColourOffId,
-        loaded ? amber : silver);
+    powerButton.setToggleState (
+        audioProcessor.isPowerEnabled(),
+        juce::dontSendNotification);
 
     repaint();
 }
@@ -414,331 +411,189 @@ void MixRVerbAudioProcessorEditor::timerCallback()
 // CRTANJE INTERFEJSA
 // ============================================================
 
-void MixRVerbAudioProcessorEditor::paint (
-    juce::Graphics& g)
+void MixRVerbAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    g.fillAll (bg);
+    const auto bounds = getLocalBounds().toFloat();
 
-    auto bounds =
-        getLocalBounds().toFloat().reduced (9.0f);
-
-    // Spoljašnji metalni panel
-    g.setGradientFill (juce::ColourGradient (
-        juce::Colour (0xff526779),
+    // Metalna pozadina
+    juce::ColourGradient backgroundGradient (
+        juce::Colour (0xff152b40),
         0.0f, 0.0f,
-        juce::Colour (0xff172b40),
+        background,
         0.0f, (float) getHeight(),
-        false));
+        false);
 
-    g.fillRoundedRectangle (bounds, 13.0f);
+    g.setGradientFill (backgroundGradient);
+    g.fillAll();
 
-    g.setColour (juce::Colour (0xff9aabba));
-    g.drawRoundedRectangle (bounds, 13.0f, 1.5f);
-
-    g.setColour (cyan.withAlpha (0.45f));
+    // Spoljašnji metalni okvir
+    g.setColour (chrome.withAlpha (0.8f));
     g.drawRoundedRectangle (
-        bounds.reduced (3.0f), 11.0f, 1.0f);
+        bounds.reduced (8.0f),
+        9.0f, 2.0f);
+
+    g.setColour (cyan.withAlpha (0.25f));
+    g.drawRoundedRectangle (
+        bounds.reduced (12.0f),
+        7.0f, 1.0f);
 
     // Naslov
-    g.setColour (juce::Colour (0xffe5f5ff));
-    g.setFont (juce::Font (25.0f, juce::Font::bold));
+    g.setColour (chrome);
+    g.setFont (juce::Font (27.0f, juce::Font::bold));
 
     g.drawText (
         "MIX-R VERB",
-        22, 10, getWidth() - 44, 34,
-        juce::Justification::centred);
+        30, 19, 350, 35,
+        juce::Justification::centredLeft);
 
-    g.setFont (juce::Font (9.5f, juce::Font::bold));
     g.setColour (cyan);
+    g.setFont (juce::Font (10.0f, juce::Font::bold));
 
     g.drawText (
         "STEREO CONVOLUTION REVERB",
-        22, 42, getWidth() - 44, 14,
-        juce::Justification::centred);
+        32, 52, 350, 18,
+        juce::Justification::centredLeft);
 
     // POWER lampica
-    const float lampX = 145.0f;
-    const float lampY = 337.0f;
+    const bool powerOn = audioProcessor.isPowerEnabled();
 
-    if (audioProcessor.isPowerEnabled())
+    g.setColour (
+        powerOn ? amber : juce::Colour (0xff34404a));
+
+    g.fillEllipse (850.0f, 38.0f, 12.0f, 12.0f);
+
+    if (powerOn)
     {
-        g.setColour (amber.withAlpha (0.20f));
-
-        g.fillEllipse (
-            lampX - 10.0f,
-            lampY - 10.0f,
-            20.0f,
-            20.0f);
-
-        g.setColour (amber);
-
-        g.fillEllipse (
-            lampX - 5.0f,
-            lampY - 5.0f,
-            10.0f,
-            10.0f);
-    }
-    else
-    {
-        g.setColour (juce::Colour (0xff493b2b));
-
-        g.fillEllipse (
-            lampX - 5.0f,
-            lampY - 5.0f,
-            10.0f,
-            10.0f);
+        g.setColour (amber.withAlpha (0.35f));
+        g.drawEllipse (846.0f, 34.0f, 20.0f, 20.0f, 3.0f);
     }
 
-    // Gornji displej
+    // Ekran
     juce::Rectangle<float> display (
-        28.0f,
-        65.0f,
-        (float) getWidth() - 56.0f,
-        235.0f);
+        30.0f, 85.0f, 860.0f, 285.0f);
 
-    g.setGradientFill (juce::ColourGradient (
-        juce::Colour (0xff020a13),
-        display.getCentreX(), display.getY(),
-        juce::Colour (0xff10283c),
-        display.getCentreX(), display.getBottom(),
-        false));
+    g.setColour (juce::Colour (0xff030b12));
+    g.fillRoundedRectangle (display, 8.0f);
 
-    g.fillRoundedRectangle (display, 9.0f);
+    g.setColour (chrome.withAlpha (0.8f));
+    g.drawRoundedRectangle (display, 8.0f, 2.0f);
 
-    // Hromirani okvir displeja
-    g.setColour (silver.withAlpha (0.85f));
-    g.drawRoundedRectangle (display, 9.0f, 2.0f);
+    juce::Rectangle<float> glass =
+        display.reduced (5.0f);
 
-    g.setColour (cyan.withAlpha (0.35f));
-    g.drawRoundedRectangle (
-        display.reduced (3.0f), 7.0f, 1.0f);
+    juce::ColourGradient glassGradient (
+        juce::Colour (0xff071827),
+        glass.getCentreX(),
+        glass.getY(),
+        juce::Colour (0xff02070e),
+        glass.getCentreX(),
+        glass.getBottom(),
+        false);
 
-    const auto centre = display.getCentre();
+    g.setGradientFill (glassGradient);
+    g.fillRoundedRectangle (glass, 5.0f);
 
-    // Svetleći krst
-    g.setColour (cyan.withAlpha (0.045f));
-
-    g.fillRect (
-        display.getX() + 2.0f,
-        centre.y - 9.0f,
-        display.getWidth() - 4.0f,
-        18.0f);
-
-    g.fillRect (
-        centre.x - 5.0f,
-        display.getY() + 2.0f,
-        10.0f,
-        display.getHeight() - 4.0f);
-
-    g.setColour (cyan.withAlpha (0.20f));
-
-    g.drawLine (
-        display.getX() + 12.0f,
-        centre.y,
-        display.getRight() - 12.0f,
-        centre.y,
-        0.7f);
-
-    g.drawLine (
-        centre.x,
-        display.getY() + 10.0f,
-        centre.x,
-        display.getBottom() - 10.0f,
-        0.7f);
-
-    // Radijalne čestice - reaguju na audio signal
-    if (pulse > 0.003f)
-    {
-        const float maxR =
-            display.getHeight() * 0.43f;
-
-        for (int i = 0; i < (int) particles.size(); ++i)
-        {
-            const auto& p = particles[(size_t) i];
-
-            const float side =
-                (i % 2 == 0 ? -1.0f : 1.0f);
-
-            const float stereo =
-                (side < 0.0f ? leftLevel : rightLevel);
-
-            const float radius =
-                maxR * p.radius * (0.10f + pulse * 1.05f)
-                + 3.0f * std::sin (
-                    p.phase + pulse * 3.0f);
-
-            const float px =
-                centre.x
-                + std::cos (p.angle)
-                * radius * (1.0f + side * 0.13f);
-
-            const float py =
-                centre.y
-                + std::sin (p.angle)
-                * radius * 0.70f;
-
-            const float alpha = juce::jlimit (
-                0.0f,
-                1.0f,
-                pulse * 1.3f + stereo * 0.35f);
-
-            const auto particleColour =
-                (i % 5 == 0
-                    ? juce::Colours::white
-                    : (i % 2 == 0 ? cyan : blue));
-
-            g.setColour (
-                particleColour.withAlpha (alpha));
-
-            const float particleSize =
-                p.size * (0.55f + pulse * 1.5f);
-
-            g.fillEllipse (
-                px - particleSize,
-                py - particleSize,
-                particleSize * 2.0f,
-                particleSize * 2.0f);
-        }
-    }
-
-    // Stakleni odsjaj
-    g.setGradientFill (juce::ColourGradient (
-        juce::Colour (0x16ffffff),
-        display.getX(), display.getY(),
-        juce::Colour (0x00ffffff),
-        display.getX() + display.getWidth() * 0.72f,
-        display.getBottom(),
-        false));
+    // Suptilna horizontalna svetlosna refleksija
+    g.setColour (
+        juce::Colours::white.withAlpha (0.035f));
 
     g.fillRoundedRectangle (
-        display.reduced (2.0f), 8.0f);
+        glass.removeFromTop (35.0f),
+        5.0f);
 
-    g.setColour (cyan.withAlpha (0.65f));
-    g.setFont (juce::Font (10.0f, juce::Font::bold));
+    // Svetleći krst preko ekrana
+    const float centreX = display.getCentreX();
+    const float centreY = display.getCentreY();
 
-    g.drawText (
-        "L", 42, 77, 20, 16,
-        juce::Justification::centred);
+    g.setColour (cyan.withAlpha (0.12f));
+    g.drawLine (
+        centreX, display.getY() + 12.0f,
+        centreX, display.getBottom() - 12.0f,
+        1.0f);
 
-    g.drawText (
-        "R", getWidth() - 62, 77, 20, 16,
-        juce::Justification::centred);
+    g.drawLine (
+        display.getX() + 12.0f, centreY,
+        display.getRight() - 12.0f, centreY,
+        1.0f);
 
-    // Naziv učitanog IR fajla
-    const auto irName =
-        audioProcessor.getLoadedIRName();
-
-    if (irName != "No impulse response loaded")
+    // Radijalna animacija čestica
+    for (const auto& particle : particles)
     {
-        g.setColour (amber.withAlpha (0.95f));
-        g.setFont (juce::Font (10.0f, juce::Font::bold));
+        const float stereoSpread =
+            0.75f + rightLevel * 8.0f;
 
-        g.drawText (
-            irName,
-            display.getX() + 300.0f,
-            display.getBottom() - 24.0f,
-            display.getWidth() - 320.0f,
-            16.0f,
-            juce::Justification::centredRight,
-            true);
+        const float x =
+            centreX
+            + std::cos (particle.angle)
+                * particle.radius
+                * 390.0f
+                * stereoSpread;
+
+        const float y =
+            centreY
+            + std::sin (particle.angle)
+                * particle.radius
+                * 110.0f;
+
+        const float fade =
+            juce::jlimit (
+                0.0f, 1.0f,
+                (1.0f - particle.radius) * 1.8f);
+
+        const float alpha =
+            fade * (0.35f + pulse * 8.0f);
+
+        g.setColour (
+            cyan.withAlpha (
+                juce::jlimit (0.0f, 1.0f, alpha)));
+
+        g.fillEllipse (
+            x - particle.size,
+            y - particle.size,
+            particle.size * 2.0f,
+            particle.size * 2.0f);
     }
 
-    g.setColour (juce::Colour (0xff799bb4));
-    g.setFont (juce::Font (9.0f));
-
-    g.drawText (
-        "RADIAL STEREO PARTICLE DISPLAY",
-        0, 288, getWidth(), 13,
-        juce::Justification::centred);
-
-    // Donji IR panel
-    juce::Rectangle<float> irPanel (
-        28.0f,
-        314.0f,
-        (float) getWidth() - 56.0f,
-        88.0f);
-
-    g.setGradientFill (juce::ColourGradient (
-        juce::Colour (0xff172d40),
-        irPanel.getX(), irPanel.getY(),
-        juce::Colour (0xff081725),
-        irPanel.getX(), irPanel.getBottom(),
-        false));
-
-    g.fillRoundedRectangle (irPanel, 8.0f);
-
-    g.setColour (silver.withAlpha (0.65f));
-    g.drawRoundedRectangle (irPanel, 8.0f, 1.2f);
-
-    g.setColour (cyan);
-    g.setFont (juce::Font (10.0f, juce::Font::bold));
-
-    g.drawText (
-        "IMPULSE RESPONSE",
-        150, 320, 180, 16,
-        juce::Justification::left);
-
-    // IR waveform
-    const auto preview =
-        audioProcessor.getIRPreview();
-
-    const float wx = 150.0f;
-    const float wy = 382.0f;
-    const float ww = (float) getWidth() - 195.0f;
-    const float halfHeight = 12.0f;
-
-    g.setColour (juce::Colour (0xff31536b));
-
-    g.drawHorizontalLine (
-        (int) wy, wx, wx + ww);
+    // IR waveform pregled
+    const auto preview = audioProcessor.getIRPreview();
 
     if (! preview.empty())
     {
-        juce::Path wave;
+        juce::Path waveform;
 
-        for (int i = 0; i < (int) preview.size(); ++i)
+        const float waveX = display.getX() + 20.0f;
+        const float waveY = display.getBottom() - 48.0f;
+        const float waveWidth = display.getWidth() - 40.0f;
+        const float waveHeight = 22.0f;
+
+        waveform.startNewSubPath (
+            waveX, waveY);
+
+        for (size_t i = 0; i < preview.size(); ++i)
         {
             const float px =
-                wx + ww * (float) i
-                / (float) juce::jmax (
-                    1, (int) preview.size() - 1);
+                waveX
+                + (float) i
+                / (float) preview.size()
+                * waveWidth;
 
             const float py =
-                wy - preview[(size_t) i] * halfHeight;
+                waveY - preview[i] * waveHeight;
 
-            if (i == 0)
-                wave.startNewSubPath (px, py);
-            else
-                wave.lineTo (px, py);
+            waveform.lineTo (px, py);
         }
 
-        g.setColour (cyan.withAlpha (0.95f));
-
+        g.setColour (cyan.withAlpha (0.65f));
         g.strokePath (
-            wave,
-            juce::PathStrokeType (1.4f));
-    }
-    else
-    {
-        g.setColour (cyan.withAlpha (0.35f));
-        g.setFont (juce::Font (9.0f));
-
-        g.drawText (
-            "IR WAVEFORM PREVIEW",
-            (int) wx,
-            (int) wy - 8,
-            (int) ww,
-            16,
-            juce::Justification::centred);
+            waveform,
+            juce::PathStrokeType (1.2f));
     }
 
-    // Razdelna linija iznad kontrola
-    g.setColour (silver.withAlpha (0.65f));
-
+    // Donja linija panela
+    g.setColour (cyan.withAlpha (0.35f));
     g.drawLine (
-        28.0f, 410.0f,
-        (float) getWidth() - 28.0f,
-        410.0f,
+        25.0f, 390.0f,
+        895.0f, 390.0f,
         1.0f);
 }
 
@@ -748,64 +603,49 @@ void MixRVerbAudioProcessorEditor::paint (
 
 void MixRVerbAudioProcessorEditor::resized()
 {
-    // POWER ispod displeja, sa leve strane
-    powerButton.setBounds (42, 323, 90, 28);
+    // POWER i LOAD IR
+    powerButton.setBounds (
+        getWidth() - 105, 27, 70, 30);
 
-    // LOAD IR sa desne strane IR panela
     loadButton.setBounds (
-        getWidth() - 165,
-        323,
-        125,
-        27);
+        48, 326, 125, 30);
 
     irLabel.setBounds (
-        150, 340,
-        getWidth() - 340,
-        20);
+        190, 326, 145, 24);
 
     irInfo.setBounds (
-        150, 358,
-        getWidth() - 195,
-        17);
+        340, 326, 525, 24);
 
-    // Donji deo - pet potenciometara
-    auto area = getLocalBounds().reduced (25);
-
-    area.removeFromTop (414);
-
-    const int w = area.getWidth() / 5;
-
+    // Pet potenciometara
     juce::Slider* sliders[] =
     {
-        &mix,
-        &decay,
-        &predelay,
-        &damping,
-        &output
+        &mix, &decay, &predelay, &damping, &output
     };
 
     juce::Label* labels[] =
     {
-        &mixLabel,
-        &decayLabel,
-        &predelayLabel,
-        &dampingLabel,
-        &outputLabel
+        &mixLabel, &decayLabel, &predelayLabel,
+        &dampingLabel, &outputLabel
     };
+
+    const int left = 35;
+    const int availableWidth = getWidth() - 70;
+    const int w = availableWidth / 5;
 
     for (int i = 0; i < 5; ++i)
     {
-        const int x = area.getX() + i * w;
-      sliders[i]->setBounds (
+        const int x = left + i * w;
+
+        sliders[i]->setBounds (
             x,
-            area.getY(),
+            405,
             w,
             105);
 
         labels[i]->setBounds (
             x,
-            area.getY() + 105,
+            510,
             w,
-            18);
+            22);
     }
-
+}
