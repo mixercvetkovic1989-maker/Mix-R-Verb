@@ -63,7 +63,7 @@ void MixRVerbAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
     const float decay = *parameters.getRawParameterValue ("decay");
     const float preDelayMs = *parameters.getRawParameterValue ("predelay");
     const float damping = *parameters.getRawParameterValue ("damping");
-    const float outputGain = juce::Decibels::decibelsToGain (*parameters.getRawParameterValue ("output"));
+    const float outputGain = juce::Decibels::decibelsToGain (parameters.getRawParameterValue ("output")->load());
 
     const float delaySamples = (float) (preDelayMs * 0.001 * currentSampleRate);
     const float feedbackDelaySamples = (float) (0.35 * currentSampleRate);
