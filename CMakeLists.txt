@@ -22,7 +22,7 @@ juce_add_plugin(MixRVerb
 # Ugradnja grafike uređaja u plugin
 juce_add_binary_data(MixRVerbAssets
     SOURCES
-        Source/MixRVerbPanel.jpg
+        Source/MixRVerbPanel.png
 )
 
 juce_generate_juce_header(MixRVerb)
