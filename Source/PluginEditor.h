@@ -6,11 +6,24 @@
 #include <vector>
 #include <memory>
 
+class MixRVerbLookAndFeel : public juce::LookAndFeel_V4
+{
+public:
+    void drawRotarySlider (
+        juce::Graphics& g,
+        int x, int y, int width, int height,
+        float sliderPos,
+        float rotaryStartAngle,
+        float rotaryEndAngle,
+        juce::Slider& slider) override;
+};
+
 class MixRVerbAudioProcessorEditor : public juce::AudioProcessorEditor,
                                     private juce::Timer
 {
 public:
     explicit MixRVerbAudioProcessorEditor (MixRVerbAudioProcessor&);
+    ~MixRVerbAudioProcessorEditor() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -20,19 +33,17 @@ private:
 
     MixRVerbAudioProcessor& audioProcessor;
 
-    // Glavne kontrole
+    MixRVerbLookAndFeel customLookAndFeel;
+
     juce::TextButton loadButton { "LOAD IR  +" };
     juce::TextButton powerButton { "POWER" };
 
-    juce::Label irLabel;
-    juce::Label irInfo;
+    juce::Label irLabel, irInfo;
 
-    // Audio parametri
-    juce::Slider mix;
-    juce::Slider decay;
-    juce::Slider predelay;
-    juce::Slider damping;
-    juce::Slider output;
+    juce::Label mixLabel, decayLabel, predelayLabel,
+                dampingLabel, outputLabel;
+
+    juce::Slider mix, decay, predelay, damping, output;
 
     using Attachment =
         juce::AudioProcessorValueTreeState::SliderAttachment;
@@ -47,14 +58,9 @@ private:
         "Choose a WAV impulse response"
     };
 
-    // Animacija čestica na ekranu
     struct Particle
     {
-        float angle;
-        float radius;
-        float speed;
-        float size;
-        float phase;
+        float angle, radius, speed, size, phase;
     };
 
     std::vector<Particle> particles;
